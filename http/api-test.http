@@ -1,0 +1,57 @@
+### [역할] IntelliJ HTTP Client로 API를 직접 호출해 보는 파일.
+### 각 요청 왼쪽의 ▶ 버튼을 누르면 실행되고, 아래 창에 응답이 표시된다.
+### "###" 줄이 요청과 요청을 나누는 구분선이다. 서버를 먼저 실행해 둘 것.
+
+### 1. 닉네임 등록 (정상) → 200
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{"nickname": "player1"}
+
+### 2. 같은 닉네임 다시 등록 → 200 (이미 있어도 성공)
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{"nickname": "player1"}
+
+### 3. 한글 닉네임 → 200
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{"nickname": "운석피하기"}
+
+### 4. 앞뒤 공백 → 공백을 지운 "player1"로 처리 → 200
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{"nickname": "  player1  "}
+
+### 5. 너무 짧음 (1자) → 400
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{"nickname": "a"}
+
+### 6. 특수문자 → 400
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{"nickname": "ab!"}
+
+### 7. 너무 김 (13자) → 400
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{"nickname": "abcdefghijklm"}
+
+### 8. nickname 없음 → 400
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{}
+
+### 9. 깨진 JSON → 400
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{"nickname": }
