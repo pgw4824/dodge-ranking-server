@@ -1,0 +1,12 @@
+# [역할] 서버 설정 파일. 서버 이름, 포트, (2단계부터) DB 연결 정보를 적는다.
+#
+# - YAML(.yml) 형식: 들여쓰기(공백 2칸)로 계층을 표현한다. 탭(Tab) 문자는 쓰면 안 된다.
+#   예) spring.application.name 을 아래처럼 나눠 쓴 것과 같다.
+# - 비밀번호 같은 비밀 값은 여기에 직접 쓰지 않는다. (2단계에서 환경변수로 받도록 설정)
+
+spring:
+  application:
+    name: ranking-server   # 서버 이름 (로그에 표시됨)
+
+server:
+  port: 8080               # 서버 포트. Unity의 Server Url: http://localhost:8080

@@ -1,0 +1,46 @@
+// [역할] Gradle 빌드 설정 파일. "어떤 Java 버전으로, 어떤 라이브러리를 써서 빌드할지"를 정한다.
+//
+// - Gradle: 라이브러리 다운로드, 컴파일, 테스트, 실행 파일(jar) 생성을 자동으로 해 주는 빌드 도구.
+// - plugins: Gradle에 기능을 추가한다.
+//   · java: Java 코드를 컴파일하는 기본 기능
+//   · org.springframework.boot: bootRun(서버 실행), bootJar(실행 가능한 jar 생성) 명령을 추가
+//   · io.spring.dependency-management: 아래 dependencies에 버전을 안 써도
+//     Spring Boot 버전에 맞는 라이브러리 버전을 자동으로 골라 준다. (버전 충돌 방지)
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.5.16'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.dodge'          // 프로젝트를 만든 조직/사람 (패키지 이름의 앞부분과 맞춤)
+version = '0.0.1-SNAPSHOT'   // 프로젝트 버전. SNAPSHOT = 아직 개발 중이라는 뜻
+
+java {
+	toolchain {
+		// Java 21로 컴파일한다. PC에 설치된 Temurin 21을 사용한다.
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	// 라이브러리를 내려받을 저장소. Maven Central은 Java 라이브러리가 모여 있는 공용 저장소.
+	mavenCentral()
+}
+
+dependencies {
+	// implementation: 서버 코드에서 사용하는 라이브러리
+	// 웹 서버(내장 Tomcat) + REST API(@RestController, JSON 변환 등)
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	// 요청 값 검사(@NotBlank, @Pattern 등). 닉네임 규칙 검사에 사용한다.
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+	// testImplementation: 테스트 코드에서만 사용하는 라이브러리 (JUnit 5, AssertJ, Mockito 등 포함)
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	// 테스트 실행기. IntelliJ/Gradle이 JUnit 테스트를 찾아 실행할 때 필요하다.
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	// 테스트를 JUnit 5 방식으로 실행한다.
+	useJUnitPlatform()
+}
