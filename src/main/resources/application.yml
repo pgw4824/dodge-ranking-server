@@ -1,12 +1,37 @@
-# [역할] 서버 설정 파일. 서버 이름, 포트, (2단계부터) DB 연결 정보를 적는다.
+# [역할] 서버 설정 파일. 서버 이름, 포트, DB 연결 정보를 적는다.
 #
 # - YAML(.yml) 형식: 들여쓰기(공백 2칸)로 계층을 표현한다. 탭(Tab) 문자는 쓰면 안 된다.
 #   예) spring.application.name 을 아래처럼 나눠 쓴 것과 같다.
-# - 비밀번호 같은 비밀 값은 여기에 직접 쓰지 않는다. (2단계에서 환경변수로 받도록 설정)
+# - ${이름} : 환경변수(또는 시스템 속성)에서 값을 읽어 온다.
+#   ${이름:기본값} : 환경변수가 없으면 콜론(:) 뒤의 기본값을 쓴다.
+# - 비밀번호(DB_PASSWORD)는 기본값을 일부러 두지 않았다. → 이 파일이 GitHub에 올라가도 비밀번호는 노출되지 않는다.
+#   ※ 주의: 환경변수를 안 넣으면 Spring은 "${DB_PASSWORD}"라는 글자 자체를 비밀번호로 보낸다.
+#     그래서 서버 시작 시 "Access denied for user ... (using password: YES)" 오류가 나며 실패한다.
+#     이 오류가 보이면 먼저 IntelliJ 실행 설정의 환경변수를 확인할 것.
 
 spring:
   application:
     name: ranking-server   # 서버 이름 (로그에 표시됨)
+
+  datasource:
+    # JDBC URL: "jdbc:mysql://호스트:포트/DB이름?옵션" 형식
+    # - serverTimezone: DB 시간 계산 기준 시간대
+    # - characterEncoding: 한글 닉네임이 깨지지 않도록 UTF-8 사용
+    # AWS에 배포할 때는 환경변수 DB_URL로 RDS 주소를 넣으면 코드 수정 없이 바뀐다.
+    url: ${DB_URL:jdbc:mysql://localhost:3306/dodge_ranking?serverTimezone=Asia/Seoul&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:dodge_app}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      # ddl-auto: Entity 클래스를 보고 테이블을 자동으로 만들지 정하는 설정
+      # - update  : 테이블이 없으면 만들고, 새 컬럼이 생기면 추가한다. (개발 중에 편리)
+      # - validate: 아무것도 바꾸지 않고 Entity와 테이블이 맞는지 검사만 한다. (AWS 운영에서 사용 예정)
+      ddl-auto: update
+    # open-in-view: false
+    # 기본값(true)이면 HTTP 응답이 끝날 때까지 DB 연결을 붙잡고 있다.
+    # false로 하면 Service 메서드가 끝나면 바로 연결을 반납해서, 동시 요청이 많을 때 연결이 부족해지는 일을 줄인다.
+    open-in-view: false
 
 server:
   port: 8080               # 서버 포트. Unity의 Server Url: http://localhost:8080

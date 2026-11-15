@@ -33,6 +33,16 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	// 요청 값 검사(@NotBlank, @Pattern 등). 닉네임 규칙 검사에 사용한다.
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	// JPA(Java 객체 ↔ DB 테이블 연결) + Hibernate(JPA 구현체) + HikariCP(DB 연결 풀)
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+
+	// runtimeOnly: 컴파일할 때는 필요 없고 실행할 때만 필요한 라이브러리
+	// MySQL 드라이버. 우리 코드는 JPA만 사용하고, 실제로 MySQL과 통신하는 일은 이 드라이버가 한다.
+	runtimeOnly 'com.mysql:mysql-connector-j'
+
+	// 테스트 전용 메모리 DB(H2). 테스트할 때 MySQL과 비밀번호 없이도 실행되게 한다.
+	// (AWS 서버나 다른 PC에서 빌드할 때 DB가 없어도 테스트가 통과하도록)
+	testRuntimeOnly 'com.h2database:h2'
 
 	// testImplementation: 테스트 코드에서만 사용하는 라이브러리 (JUnit 5, AssertJ, Mockito 등 포함)
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
