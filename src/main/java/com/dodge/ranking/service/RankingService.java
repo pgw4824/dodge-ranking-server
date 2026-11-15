@@ -2,10 +2,12 @@
 //
 // - Controller는 "HTTP 요청을 받고 응답하는 일"만, Service는 "실제 규칙 처리"만, Repository는 "DB 접근"만 맡는다.
 //   이렇게 역할을 나누면(계층 구조) 각 부분을 따로 이해하고 테스트하기 쉽다.
-// - 점수 등록(5단계), 랭킹 조회(6단계) 메서드는 다음 단계에서 이 클래스에 추가한다.
+// - 랭킹 조회(6단계) 메서드는 다음 단계에서 이 클래스에 추가한다.
 package com.dodge.ranking.service;
 
+import com.dodge.ranking.entity.Score;
 import com.dodge.ranking.entity.User;
+import com.dodge.ranking.repository.ScoreRepository;
 import com.dodge.ranking.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -16,12 +18,30 @@ import org.springframework.stereotype.Service;
 public class RankingService {
 
     private final UserRepository userRepository;
+    private final ScoreRepository scoreRepository;
 
-    // 생성자 주입(Dependency Injection): 필요한 객체(UserRepository)를 직접 new 하지 않고 생성자로 받는다.
-    // Spring이 Bean으로 관리 중인 UserRepository 구현 객체를 자동으로 넣어 준다. (생성자가 하나면 @Autowired 생략 가능)
+    // 생성자 주입(Dependency Injection): 필요한 객체(Repository)를 직접 new 하지 않고 생성자로 받는다.
+    // Spring이 Bean으로 관리 중인 Repository 구현 객체를 자동으로 넣어 준다. (생성자가 하나면 @Autowired 생략 가능)
     // final로 선언해서 한 번 받은 뒤 바뀌지 않게 한다.
-    public RankingService(UserRepository userRepository) {
+    public RankingService(UserRepository userRepository, ScoreRepository scoreRepository) {
         this.userRepository = userRepository;
+        this.scoreRepository = scoreRepository;
+    }
+
+    // 점수 등록. 판마다 새 줄로 저장한다. (같은 사람이 랭킹에 여러 번 나올 수 있음)
+    //
+    // 닉네임이 아직 없으면 자동으로 등록한 뒤 저장한다. (404로 거절하지 않음)
+    // 이유: Unity는 게임 시작 때 닉네임 등록(POST /api/users) 결과를 기다리지 않고 게임을 진행한다.
+    //       서버가 잠깐 끊겨 등록이 실패했어도 게임 오버 때 점수 등록은 그대로 들어오므로,
+    //       거절하면 그 판의 점수가 사라진다.
+    //
+    // ※ 이 메서드도 @Transactional을 붙이지 않았다. registerUser 안의 "충돌 시 재조회"가 동작하려면
+    //   닉네임 저장이 따로 실행되어야 하기 때문이다. (registerUser 설명 참고)
+    //   그래서 닉네임 등록은 성공하고 점수 저장만 실패하는 경우가 생길 수 있는데,
+    //   닉네임만 남는 것은 문제가 없다. (어차피 다시 시작할 때 등록되는 값)
+    public void submitScore(String nickname, int score) {
+        User user = registerUser(nickname);
+        scoreRepository.save(new Score(user, score));
     }
 
     // 닉네임 등록. 이미 있으면 기존 사용자를 그대로 돌려준다. (README: 이미 있는 닉네임이어도 성공)

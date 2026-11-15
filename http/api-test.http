@@ -55,3 +55,53 @@ POST http://localhost:8080/api/users
 Content-Type: application/json
 
 {"nickname": }
+
+### ===== 점수 등록 (POST /api/scores) =====
+
+### 10. 점수 등록 (정상) → 200
+POST http://localhost:8080/api/scores
+Content-Type: application/json
+
+{"nickname": "player1", "score": 120}
+
+### 11. 같은 사람이 한 판 더 → 200 (새 줄로 저장)
+POST http://localhost:8080/api/scores
+Content-Type: application/json
+
+{"nickname": "player1", "score": 250}
+
+### 12. 등록 안 된 닉네임 → 200 (자동 등록 후 저장)
+POST http://localhost:8080/api/scores
+Content-Type: application/json
+
+{"nickname": "newbie", "score": 30}
+
+### 13. 0점 → 200
+POST http://localhost:8080/api/scores
+Content-Type: application/json
+
+{"nickname": "player1", "score": 0}
+
+### 14. 음수 점수 → 400
+POST http://localhost:8080/api/scores
+Content-Type: application/json
+
+{"nickname": "player1", "score": -10}
+
+### 15. score 없음 → 400
+POST http://localhost:8080/api/scores
+Content-Type: application/json
+
+{"nickname": "player1"}
+
+### 16. 잘못된 닉네임 → 400
+POST http://localhost:8080/api/scores
+Content-Type: application/json
+
+{"nickname": "a!", "score": 100}
+
+### 17. score가 숫자가 아님 → 400
+POST http://localhost:8080/api/scores
+Content-Type: application/json
+
+{"nickname": "player1", "score": "abc"}

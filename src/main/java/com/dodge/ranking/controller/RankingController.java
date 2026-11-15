@@ -2,10 +2,11 @@
 //
 // - API 목록 (Unity README 명세)
 //   POST /api/users     닉네임 등록   ← 4단계
-//   POST /api/scores    점수 등록     ← 5단계에서 추가
+//   POST /api/scores    점수 등록     ← 5단계
 //   GET  /api/rankings  랭킹 조회     ← 6단계에서 추가
 package com.dodge.ranking.controller;
 
+import com.dodge.ranking.dto.ScoreRequest;
 import com.dodge.ranking.dto.UserRequest;
 import com.dodge.ranking.service.RankingService;
 import jakarta.validation.Valid;
@@ -38,6 +39,15 @@ public class RankingController {
     @PostMapping("/users")
     public ResponseEntity<Void> registerUser(@Valid @RequestBody UserRequest request) {
         rankingService.registerUser(request.nickname());
+        return ResponseEntity.ok().build();
+    }
+
+    // POST /api/scores : 점수 등록
+    // - 검사(@Valid) 통과 후 Service에 맡긴다. 닉네임이 없으면 Service가 자동으로 등록한다.
+    // - 성공하면 200 OK (본문 없음)
+    @PostMapping("/scores")
+    public ResponseEntity<Void> submitScore(@Valid @RequestBody ScoreRequest request) {
+        rankingService.submitScore(request.nickname(), request.score());
         return ResponseEntity.ok().build();
     }
 }
