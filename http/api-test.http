@@ -105,3 +105,21 @@ POST http://localhost:8080/api/scores
 Content-Type: application/json
 
 {"nickname": "player1", "score": "abc"}
+
+### ===== 랭킹 조회 (GET /api/rankings) =====
+### 브라우저 주소창에 http://localhost:8080/api/rankings?limit=10 을 입력해도 된다.
+
+### 18. 상위 10개 → 200 {"rankings":[...]}
+GET http://localhost:8080/api/rankings?limit=10
+
+### 19. limit 생략 → 기본 10개
+GET http://localhost:8080/api/rankings
+
+### 20. 상위 2개만
+GET http://localhost:8080/api/rankings?limit=2
+
+### 21. limit=0 → 1개로 맞춰서 응답
+GET http://localhost:8080/api/rankings?limit=0
+
+### 22. 숫자가 아님 → 400
+GET http://localhost:8080/api/rankings?limit=abc

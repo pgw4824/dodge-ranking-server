@@ -2,20 +2,27 @@
 //
 // - Controller는 "HTTP 요청을 받고 응답하는 일"만, Service는 "실제 규칙 처리"만, Repository는 "DB 접근"만 맡는다.
 //   이렇게 역할을 나누면(계층 구조) 각 부분을 따로 이해하고 테스트하기 쉽다.
-// - 랭킹 조회(6단계) 메서드는 다음 단계에서 이 클래스에 추가한다.
 package com.dodge.ranking.service;
 
+import com.dodge.ranking.dto.RankingEntry;
 import com.dodge.ranking.entity.Score;
 import com.dodge.ranking.entity.User;
 import com.dodge.ranking.repository.ScoreRepository;
 import com.dodge.ranking.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 // @Service: 이 클래스를 Service 역할의 Bean(Spring이 만들고 관리하는 객체)으로 등록한다.
 //           Controller에서 new 없이 받아서 쓸 수 있게 된다.
 @Service
 public class RankingService {
+
+    // 랭킹 조회 개수 범위. 너무 큰 값(예: limit=1000000)으로 DB에 부담을 주는 것을 막는다.
+    private static final int MIN_LIMIT = 1;
+    private static final int MAX_LIMIT = 100;
 
     private final UserRepository userRepository;
     private final ScoreRepository scoreRepository;
@@ -42,6 +49,14 @@ public class RankingService {
     public void submitScore(String nickname, int score) {
         User user = registerUser(nickname);
         scoreRepository.save(new Score(user, score));
+    }
+
+    // 랭킹 조회. 점수 높은 순으로 최대 limit개를 돌려준다. 기록이 없으면 빈 목록.
+    // limit이 범위를 벗어나면 오류 대신 가까운 값으로 맞춘다. (0 이하 → 1, 100 초과 → 100)
+    public List<RankingEntry> getTopRankings(int limit) {
+        int safeLimit = Math.max(MIN_LIMIT, Math.min(limit, MAX_LIMIT));
+        // PageRequest.of(페이지 번호, 개수): 0번째 페이지(맨 앞)부터 safeLimit개
+        return scoreRepository.findTopRankings(PageRequest.of(0, safeLimit));
     }
 
     // 닉네임 등록. 이미 있으면 기존 사용자를 그대로 돌려준다. (README: 이미 있는 닉네임이어도 성공)

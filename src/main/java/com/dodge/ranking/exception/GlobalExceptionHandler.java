@@ -11,6 +11,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 // @RestControllerAdvice: 모든 @RestController에서 던져진 예외를 가로채서 처리하는 클래스라는 표시.
 @RestControllerAdvice
@@ -33,5 +34,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadable(HttpMessageNotReadableException e) {
         return ResponseEntity.badRequest().body(new ErrorResponse("Invalid JSON body."));
+    }
+
+    // MethodArgumentTypeMismatchException: 주소의 값이 타입에 맞지 않을 때 발생
+    // 예) GET /api/rankings?limit=abc  (int에 "abc"를 넣을 수 없음)
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        // e.getName(): 문제가 된 파라미터 이름 (예: limit)
+        return ResponseEntity.badRequest().body(new ErrorResponse("Invalid parameter: " + e.getName()));
     }
 }

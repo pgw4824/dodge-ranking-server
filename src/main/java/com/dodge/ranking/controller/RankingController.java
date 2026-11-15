@@ -3,17 +3,20 @@
 // - API 목록 (Unity README 명세)
 //   POST /api/users     닉네임 등록   ← 4단계
 //   POST /api/scores    점수 등록     ← 5단계
-//   GET  /api/rankings  랭킹 조회     ← 6단계에서 추가
+//   GET  /api/rankings  랭킹 조회     ← 6단계
 package com.dodge.ranking.controller;
 
+import com.dodge.ranking.dto.RankingResponse;
 import com.dodge.ranking.dto.ScoreRequest;
 import com.dodge.ranking.dto.UserRequest;
 import com.dodge.ranking.service.RankingService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 // @RestController: 이 클래스는 HTTP 요청을 처리하고, 메서드가 돌려준 객체를 JSON으로 바꿔 응답한다.
@@ -49,5 +52,16 @@ public class RankingController {
     public ResponseEntity<Void> submitScore(@Valid @RequestBody ScoreRequest request) {
         rankingService.submitScore(request.nickname(), request.score());
         return ResponseEntity.ok().build();
+    }
+
+    // GET /api/rankings?limit=10 : 랭킹 조회
+    // - @GetMapping("/rankings"): GET 방식의 /api/rankings 요청을 처리한다.
+    // - @RequestParam: 주소의 ?limit=10 부분(쿼리 파라미터)을 int limit으로 받는다.
+    //   defaultValue = "10": ?limit= 이 없으면 10을 쓴다.
+    //   숫자가 아닌 값(?limit=abc)이면 예외 → GlobalExceptionHandler가 400으로 응답한다.
+    // - RankingResponse를 돌려주면 Spring이 {"rankings":[...]} JSON으로 바꿔 200 OK로 응답한다.
+    @GetMapping("/rankings")
+    public RankingResponse getRankings(@RequestParam(defaultValue = "10") int limit) {
+        return new RankingResponse(rankingService.getTopRankings(limit));
     }
 }
