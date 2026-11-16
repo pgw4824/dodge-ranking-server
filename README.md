@@ -3,6 +3,20 @@
 Unity 게임 Dodge Survival에 온라인 랭킹을 붙이려고 만든 서버입니다.
 
 - Java 21, Spring Boot 3.5, JPA, MySQL 8.0
+- Unity 게임 리포: https://github.com/pgw4824/OnlineRankingSystem
+
+## 시연 영상
+
+Unity 게임 → Spring Boot 서버 → MySQL 저장 → 랭킹 표시
+
+<!-- 아래 줄을 GitHub에 올린 영상 링크(https://github.com/user-attachments/assets/...)로 바꾸기 -->
+영상_링크_넣을_자리
+
+게임에 보이는 랭킹이 MySQL에 저장된 데이터와 같습니다.
+
+| 게임 랭킹 화면 | MySQL 조회 결과 |
+| :---: | :---: |
+| <img src="images/game-ranking.png" alt="게임 랭킹 화면" width="400"> | <img src="images/db-result.png" alt="MySQL 조회 결과" width="400"> |
 
 ## API
 
@@ -28,6 +42,8 @@ curl로는 충돌이 안 나서 스레드 20개로 동시에 요청하는 테스
 랭킹 조회는 점수 목록을 가져온 뒤 닉네임을 하나씩 꺼내면 쿼리가 기록 수만큼 더 나가서(N+1), JOIN으로 한 번에 가져오게 했습니다.
 
 ## 실행
+
+실행 순서: MySQL 실행 확인 → IntelliJ에서 서버 실행 → Unity Play (Use Server 체크, Server Url `http://localhost:8080`)
 
 MySQL에 DB와 계정을 만듭니다.
 
