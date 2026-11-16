@@ -10,7 +10,11 @@ Unity 게임 Dodge Survival에 온라인 랭킹을 붙이려고 만든 서버입
 Unity 게임 → Spring Boot 서버 → MySQL 저장 → 랭킹 표시
 
 <!-- 아래 줄을 GitHub에 올린 영상 링크(https://github.com/user-attachments/assets/...)로 바꾸기 -->
-영상_링크_넣을_자리
+
+
+https://github.com/user-attachments/assets/e9a7dcdc-ee08-4738-8005-8529e95ee29b
+
+
 
 게임에 보이는 랭킹이 MySQL에 저장된 데이터와 같습니다.
 
