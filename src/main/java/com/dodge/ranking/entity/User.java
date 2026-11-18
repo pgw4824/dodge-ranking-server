@@ -40,6 +40,15 @@ public class User {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    // 마지막으로 게임을 시작한 시각. (점수 조작 검증 2단계)
+    // - Unity는 게임을 시작할 때마다 POST /api/users를 보내므로, 그때 이 값을 기록한다.
+    // - 점수가 들어오면 "지금 - 이 시각" 동안 낼 수 있는 점수인지 확인하고, 확인이 끝나면 비운다(null).
+    //   → 게임 한 번 시작에 점수 한 번만 이 기록을 쓸 수 있다.
+    // - null이면 시작 기록이 없는 것. (서버가 꺼져 있을 때 게임을 시작한 경우 등)
+    // - nullable을 적지 않으면 기본값이 true → DB에서 NULL을 허용한다.
+    //   (ddl-auto: update가 기존 users 테이블에 last_started_at 컬럼을 자동으로 추가한다)
+    private LocalDateTime lastStartedAt;
+
     // JPA는 DB에서 읽은 값을 채울 때 "빈 객체"를 먼저 만들어야 해서 매개변수 없는 생성자가 꼭 필요하다.
     // protected: 다른 코드에서 new User()로 빈 객체를 함부로 만들지 못하게 막는다. (JPA는 사용 가능)
     protected User() {
@@ -63,5 +72,20 @@ public class User {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public LocalDateTime getLastStartedAt() {
+        return lastStartedAt;
+    }
+
+    // setter 대신 "무슨 일을 하는지" 이름이 드러나는 메서드로 값을 바꾼다.
+    // 게임 시작 시각 기록
+    public void markGameStarted(LocalDateTime startedAt) {
+        this.lastStartedAt = startedAt;
+    }
+
+    // 점수 확인에 사용한 시작 기록을 지운다. (같은 시작 기록으로 점수를 또 보내지 못하게)
+    public void clearGameStart() {
+        this.lastStartedAt = null;
     }
 }

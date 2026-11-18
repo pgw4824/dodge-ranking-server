@@ -39,9 +39,10 @@ public class RankingController {
     //           실패하면 이 메서드는 실행되지 않고 예외가 발생 → GlobalExceptionHandler가 400으로 응답한다.
     // - ResponseEntity<Void>: 상태 코드만 정하고 본문은 없는 응답. ok() = 200 OK
     //   (Unity는 2xx면 성공으로 처리하므로 본문이 필요 없다)
+    // - Unity는 게임을 시작할 때마다 이 요청을 보낸다. 그래서 닉네임 등록과 함께 "게임 시작 시각"도 기록한다.
     @PostMapping("/users")
     public ResponseEntity<Void> registerUser(@Valid @RequestBody UserRequest request) {
-        rankingService.registerUser(request.nickname());
+        rankingService.startGame(request.nickname());
         return ResponseEntity.ok().build();
     }
 

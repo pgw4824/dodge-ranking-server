@@ -5,6 +5,7 @@
 // - MockMvc: 실제로 8080 포트를 열지 않고, 가짜 HTTP 요청을 만들어 Controller에 바로 보내는 도구.
 package com.dodge.ranking.controller;
 
+import com.dodge.ranking.entity.User;
 import com.dodge.ranking.repository.ScoreRepository;
 import com.dodge.ranking.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -124,6 +127,47 @@ class RankingApiTest {
         assertThat(scoreRepository.count()).isEqualTo(1);
     }
 
+    // ----- 점수 조작 검증 2단계: 플레이 시간 확인 -----
+
+    @Test
+    void 게임_시작_직후에_큰_점수를_보내면_400() throws Exception {
+        // 게임 시작(닉네임 등록) 후 곧바로 1000점(100초 플레이 점수)을 보냄 → 조작으로 판단
+        postJson("/api/users", "{\"nickname\":\"cheater\"}").andExpect(status().isOk());
+        postJson("/api/scores", "{\"nickname\":\"cheater\",\"score\":1000}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Score is too high for the play time."));
+
+        assertThat(scoreRepository.count()).isZero();
+    }
+
+    @Test
+    void 플레이_시간_안의_점수는_저장하고_시작_기록을_지운다() throws Exception {
+        startedSecondsAgo("player1", 10);   // 10초 전에 게임 시작 → 최대 10 × 10 + 50 = 150점
+
+        postJson("/api/scores", "{\"nickname\":\"player1\",\"score\":150}").andExpect(status().isOk());
+
+        assertThat(scoreRepository.count()).isEqualTo(1);
+        // 한 번 쓴 시작 기록은 지워진다.
+        assertThat(userRepository.findByNickname("player1").orElseThrow().getLastStartedAt()).isNull();
+    }
+
+    @Test
+    void 플레이_시간보다_큰_점수는_400() throws Exception {
+        startedSecondsAgo("player1", 10);   // 최대 150점인데 300점을 보냄
+
+        postJson("/api/scores", "{\"nickname\":\"player1\",\"score\":300}").andExpect(status().isBadRequest());
+
+        assertThat(scoreRepository.count()).isZero();
+    }
+
+    @Test
+    void 시작_기록이_없으면_최대_점수만_확인한다() throws Exception {
+        // 서버가 꺼진 상태로 게임을 시작해서 시작 기록이 없는 경우 (README 시나리오 7) → 정상 저장
+        postJson("/api/scores", "{\"nickname\":\"offline\",\"score\":5000}").andExpect(status().isOk());
+
+        assertThat(scoreRepository.count()).isEqualTo(1);
+    }
+
     // ===== GET /api/rankings =====
 
     @Test
@@ -168,6 +212,14 @@ class RankingApiTest {
         mockMvc.perform(get("/api/rankings?limit=abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Invalid parameter: limit"));
+    }
+
+    // "몇 초 전에 게임을 시작한 사용자"를 DB에 바로 만들어 두는 도우미 메서드
+    // (테스트에서 실제로 10초를 기다릴 수 없어서, 시작 시각을 과거로 넣어 둔다)
+    private void startedSecondsAgo(String nickname, int seconds) {
+        User user = new User(nickname);
+        user.markGameStarted(LocalDateTime.now().minusSeconds(seconds));
+        userRepository.save(user);
     }
 
     // JSON 본문으로 POST 요청을 보내는 도우미 메서드 (테스트마다 같은 코드를 반복하지 않으려고 만듦)

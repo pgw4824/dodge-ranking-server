@@ -36,6 +36,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(new ErrorResponse("Invalid JSON body."));
     }
 
+    // InvalidScoreException: 플레이한 시간에 비해 점수가 너무 높을 때 RankingService가 던진다. (점수 조작 의심)
+    @ExceptionHandler(InvalidScoreException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidScore(InvalidScoreException e) {
+        return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
+    }
+
     // MethodArgumentTypeMismatchException: 주소의 값이 타입에 맞지 않을 때 발생
     // 예) GET /api/rankings?limit=abc  (int에 "abc"를 넣을 수 없음)
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

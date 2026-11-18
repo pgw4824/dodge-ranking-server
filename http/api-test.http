@@ -123,3 +123,24 @@ GET http://localhost:8080/api/rankings?limit=0
 
 ### 22. 숫자가 아님 → 400
 GET http://localhost:8080/api/rankings?limit=abc
+
+### ===== 점수 조작 검증 =====
+
+### 23. 최대 점수(36000) 초과 → 400 "Score must be 36000 or less."
+POST http://localhost:8080/api/scores
+Content-Type: application/json
+
+{"nickname": "cheater", "score": 99999999}
+
+### 24. 게임 시작(닉네임 등록) → 서버가 시작 시각을 기록
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{"nickname": "cheater"}
+
+### 25. 24번 직후 바로 1000점 → 400 "Score is too high for the play time."
+### (24번 후 10초 기다렸다 보내면 최대 10초 × 10 + 50 = 150점까지 통과)
+POST http://localhost:8080/api/scores
+Content-Type: application/json
+
+{"nickname": "cheater", "score": 1000}

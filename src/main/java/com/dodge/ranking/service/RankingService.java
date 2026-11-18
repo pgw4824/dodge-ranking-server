@@ -7,12 +7,15 @@ package com.dodge.ranking.service;
 import com.dodge.ranking.dto.RankingEntry;
 import com.dodge.ranking.entity.Score;
 import com.dodge.ranking.entity.User;
+import com.dodge.ranking.exception.InvalidScoreException;
 import com.dodge.ranking.repository.ScoreRepository;
 import com.dodge.ranking.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 
 // @Service: 이 클래스를 Service 역할의 Bean(Spring이 만들고 관리하는 객체)으로 등록한다.
@@ -23,6 +26,10 @@ public class RankingService {
     // 랭킹 조회 개수 범위. 너무 큰 값(예: limit=1000000)으로 DB에 부담을 주는 것을 막는다.
     private static final int MIN_LIMIT = 1;
     private static final int MAX_LIMIT = 100;
+
+    // 점수 조작 검증 2단계에서 쓰는 값 (checkPlayTime 설명 참고)
+    private static final int POINTS_PER_SECOND = 10;   // Unity ScoreManager의 pointsPerSecond와 같아야 한다.
+    private static final int EXTRA_SCORE = 50;         // 네트워크 지연을 고려한 여유 점수 (5초 × 10점)
 
     private final UserRepository userRepository;
     private final ScoreRepository scoreRepository;
@@ -48,7 +55,46 @@ public class RankingService {
     //   닉네임만 남는 것은 문제가 없다. (어차피 다시 시작할 때 등록되는 값)
     public void submitScore(String nickname, int score) {
         User user = registerUser(nickname);
+        checkPlayTime(user, score);   // 너무 높으면 여기서 예외 → 아래 저장은 실행되지 않는다.
         scoreRepository.save(new Score(user, score));
+
+        // 확인에 쓴 시작 기록을 지운다. → 한 번 시작해 놓고 점수를 여러 번 보내는 것을 막는다.
+        if (user.getLastStartedAt() != null) {
+            user.clearGameStart();
+            userRepository.save(user);
+        }
+    }
+
+    // 게임 시작. POST /api/users가 들어올 때마다 실행된다. (Unity는 게임을 시작할 때마다 이 요청을 보냄)
+    // 닉네임을 등록(이미 있으면 그대로 사용)하고, 지금 시각을 "게임 시작 시각"으로 기록한다.
+    public void startGame(String nickname) {
+        User user = registerUser(nickname);
+        user.markGameStarted(LocalDateTime.now());
+        // save: 이미 DB에 있는 User(id가 있음)를 넘기면 INSERT가 아니라 UPDATE가 실행된다.
+        userRepository.save(user);
+    }
+
+    // 점수 조작 검증 2단계: 게임을 시작한 뒤 흐른 시간 동안 낼 수 있는 점수인지 확인한다.
+    //
+    // - 게임은 1초에 10점이 오른다. → 최대 점수 = 흐른 시간(초) × 10 + 여유 점수
+    // - 여유 점수(50점 = 5초)를 두는 이유: 서버는 "요청이 도착한 시각"만 알 수 있다.
+    //   게임 시작 요청이 네트워크 때문에 늦게 도착하면, 실제 플레이 시간보다 짧게 계산될 수 있다.
+    //   (Unity 요청 제한 시간이 5초라서 5초만큼 여유를 줬다)
+    // - 시작 기록이 없으면(null) 이 확인은 건너뛰고 1단계의 최대 점수(36000) 검사만 적용된다.
+    //   예) 서버가 꺼진 상태로 게임을 시작 → 게임 중에 서버를 켬 → 점수만 도착 (README 시나리오 7)
+    //   이 경우까지 거절하면 정상적으로 플레이한 점수가 사라지므로 받아 준다.
+    private void checkPlayTime(User user, int score) {
+        LocalDateTime startedAt = user.getLastStartedAt();
+        if (startedAt == null) {
+            return;
+        }
+        // Duration.between(시작, 끝): 두 시각 사이의 시간. toMillis(): 밀리초(1/1000초)로 바꾼다.
+        long playedMillis = Duration.between(startedAt, LocalDateTime.now()).toMillis();
+        // 1000밀리초에 10점 → 밀리초 × 10 / 1000
+        long maxScore = playedMillis * POINTS_PER_SECOND / 1000 + EXTRA_SCORE;
+        if (score > maxScore) {
+            throw new InvalidScoreException("Score is too high for the play time.");
+        }
     }
 
     // 랭킹 조회. 점수 높은 순으로 최대 limit개를 돌려준다. 기록이 없으면 빈 목록.
