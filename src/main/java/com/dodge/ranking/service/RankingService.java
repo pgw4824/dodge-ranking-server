@@ -30,6 +30,8 @@ public class RankingService {
     // 점수 조작 검증 2단계에서 쓰는 값 (checkPlayTime 설명 참고)
     private static final int POINTS_PER_SECOND = 10;   // Unity ScoreManager의 pointsPerSecond와 같아야 한다.
     private static final int EXTRA_SCORE = 50;         // 네트워크 지연을 고려한 여유 점수 (5초 × 10점)
+    // 시작 기록을 "버려진 기록"으로 볼 시간. 1시간 = 최대 점수 36000점을 내는 데 걸리는 시간 (startGame 설명 참고)
+    private static final Duration START_EXPIRE_TIME = Duration.ofHours(1);
 
     private final UserRepository userRepository;
     private final ScoreRepository scoreRepository;
@@ -67,9 +69,25 @@ public class RankingService {
 
     // 게임 시작. POST /api/users가 들어올 때마다 실행된다. (Unity는 게임을 시작할 때마다 이 요청을 보냄)
     // 닉네임을 등록(이미 있으면 그대로 사용)하고, 지금 시각을 "게임 시작 시각"으로 기록한다.
+    //
+    // ※ 시작 기록이 이미 남아 있으면 덮어쓰지 않는다.
+    //   남아 있다 = 이전 판의 점수가 아직 도착하지 않았다는 뜻이다.
+    //   예) 게임 오버 → 점수 요청이 느리게 가는 중 → RESTART를 바로 누름 → 새 판 시작 요청이 먼저 도착
+    //   이때 시작 시각을 "방금"으로 덮어쓰면, 뒤늦게 도착한 이전 판 점수가 "너무 높다"고 거절된다.
+    //   그래서 이전 시작 시각을 그대로 두고, 이전 판 점수가 그 시각을 기준으로 검사받게 한다.
+    //   (그 점수가 기록을 지우므로, 새 판 점수는 시작 기록 없이 최대 점수 36000만 확인된다)
+    // ※ 단, 1시간이 넘은 기록은 점수가 끝내 오지 않은 버려진 기록이므로 지금 시각으로 바꾼다.
+    //   (1시간 넘게 플레이하면 어차피 최대 점수 36000을 넘으므로, 그보다 오래 기다릴 이유가 없다)
     public void startGame(String nickname) {
         User user = registerUser(nickname);
-        user.markGameStarted(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime startedAt = user.getLastStartedAt();
+        boolean hasRecentStart = startedAt != null
+                && Duration.between(startedAt, now).compareTo(START_EXPIRE_TIME) < 0;
+        if (hasRecentStart) {
+            return;   // 이전 판 점수를 기다리는 중 → 기존 시작 시각 유지
+        }
+        user.markGameStarted(now);
         // save: 이미 DB에 있는 User(id가 있음)를 넘기면 INSERT가 아니라 UPDATE가 실행된다.
         userRepository.save(user);
     }

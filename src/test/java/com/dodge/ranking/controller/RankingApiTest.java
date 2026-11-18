@@ -161,6 +161,29 @@ class RankingApiTest {
     }
 
     @Test
+    void RESTART를_빨리_눌러_새_판_시작이_먼저_와도_이전_판_점수는_저장한다() throws Exception {
+        startedSecondsAgo("player1", 100);   // 이전 판: 100초 전에 시작 → 최대 100 × 10 + 50 = 1050점
+
+        // 이전 판 점수보다 새 판 시작 요청이 먼저 도착 → 시작 시각을 덮어쓰지 않아야 한다.
+        postJson("/api/users", "{\"nickname\":\"player1\"}").andExpect(status().isOk());
+        // 뒤늦게 도착한 이전 판 점수 → 100초 전 기준으로 검사되어 저장
+        postJson("/api/scores", "{\"nickname\":\"player1\",\"score\":1000}").andExpect(status().isOk());
+
+        assertThat(scoreRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void 한시간이_넘은_시작_기록은_새_시작_시각으로_바꾼다() throws Exception {
+        startedSecondsAgo("player1", 3601);   // 점수가 끝내 오지 않은 오래된 기록
+
+        postJson("/api/users", "{\"nickname\":\"player1\"}").andExpect(status().isOk());
+        // 새 시작 시각(방금) 기준 → 1000점은 너무 높음
+        postJson("/api/scores", "{\"nickname\":\"player1\",\"score\":1000}").andExpect(status().isBadRequest());
+
+        assertThat(scoreRepository.count()).isZero();
+    }
+
+    @Test
     void 시작_기록이_없으면_최대_점수만_확인한다() throws Exception {
         // 서버가 꺼진 상태로 게임을 시작해서 시작 기록이 없는 경우 (README 시나리오 7) → 정상 저장
         postJson("/api/scores", "{\"nickname\":\"offline\",\"score\":5000}").andExpect(status().isOk());
