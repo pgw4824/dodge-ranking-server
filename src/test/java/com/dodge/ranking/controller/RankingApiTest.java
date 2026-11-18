@@ -112,6 +112,18 @@ class RankingApiTest {
         assertThat(scoreRepository.count()).isZero();
     }
 
+    @Test
+    void 최대_점수_36000까지는_저장하고_넘으면_400() throws Exception {
+        // 경계값 테스트: 딱 36000은 통과, 1만 넘어도 거절되는지 확인
+        postJson("/api/scores", "{\"nickname\":\"player1\",\"score\":36000}").andExpect(status().isOk());
+        postJson("/api/scores", "{\"nickname\":\"player1\",\"score\":36001}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Score must be 36000 or less."));
+
+        // 조작된 점수는 저장되지 않아서 기록은 1개만 남는다.
+        assertThat(scoreRepository.count()).isEqualTo(1);
+    }
+
     // ===== GET /api/rankings =====
 
     @Test
